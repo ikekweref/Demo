@@ -1,73 +1,77 @@
 /**
- * Every word on the page. KESTREL is a placeholder brand — the company,
- * projects, programmes and dates are illustrative, and the page says so.
- * Replace this file before shipping a real contractor's site.
+ * Every word on the page. KESTREL is a placeholder brand for a residential
+ * builder: the company, the families, the projects, timescales and promises
+ * are illustrative, and the page says so. Replace this file — and check every
+ * promise with the real builder — before shipping.
  */
 
 export const brand = {
   name: 'Kestrel',
-  wordmark: 'KESTREL',
-  email: 'hello@kestrel-build.example',
+  wordmark: 'Kestrel',
+  email: 'hello@kestrel-homes.example',
 };
 
 export const nav = [
-  {label: 'Projects', href: '#projects'},
-  {label: 'Method', href: '#method'},
-  {label: 'Services', href: '#services'},
-  {label: 'Quote', href: '#quote'},
+  {label: 'Our homes', href: '#projects'},
+  {label: 'How it works', href: '#method'},
+  {label: 'What we build', href: '#services'},
 ];
 
 export const hero = {
-  title: 'GROUND UP',
-  kicker: 'Design and build · a concept contractor',
-  site: 'Plot 7 · Canal Basin · placeholder site',
-  /** Programme length and finished height the readouts count to. */
-  days: 412,
-  heightM: 48,
-  floors: 12,
+  title: 'Homecoming',
+  kicker: 'Family homes, extensions and lofts',
+  veil: 'Scroll to break ground',
+  site: 'A family home · placeholder plot',
+  /** Programme length and finished floor area the readouts count to. */
+  weeks: 30,
+  areaM2: 186,
 };
 
 export const intro = {
-  eyebrow: 'Recent work',
-  heading: 'Built, handed over, still standing.',
-  body: 'Four projects from the last three years, frame by frame. Placeholder work for this concept.',
+  eyebrow: 'Homes we’ve built',
+  heading: 'More room for the life you already have.',
+  body: 'Four families, four builds, and everyone still on speaking terms. Placeholder stories for this concept.',
 };
 
 export const projects = [
-  {tag: '2024 · 14 months', title: 'Canal Basin Apartments', body: 'Nine storeys, 86 homes, a steel frame topped out in 31 weeks.', art: 'apartments'},
-  {tag: '2025 · 11 months', title: 'Northgate Primary', body: 'A two-storey timber-frame school, built around a term that never stopped.', art: 'school'},
-  {tag: '2025 · 7 months', title: 'Riverside Logistics', body: '18,000 m² of portal frame, weathertight before the first frost.', art: 'warehouse'},
-  {tag: '2026 · 5 months', title: 'Mill Lane Footbridge', body: 'A 42 m span, lifted into place in one night with the line closed.', art: 'bridge'},
+  {tag: '2025 · 14 weeks', title: 'The kitchen extension', body: 'A glass-roofed kitchen where a family of five finally eats at one table. They lived at home throughout.', art: 'extension'},
+  {tag: '2025 · 9 weeks', title: 'The loft bedroom', body: 'A fourth bedroom and a shower room under the eaves, so the teenagers stopped sharing.', art: 'loft'},
+  {tag: '2024 · 38 weeks', title: 'The new family home', body: 'Four bedrooms on a garden plot, a short walk from the school gate.', art: 'newbuild'},
+  {tag: '2026 · 5 weeks', title: 'The garden room', body: 'An insulated office at the end of the garden. The commute is forty steps.', art: 'gardenroom'},
 ] as const;
 
 /** Stages of a build, in drawing order. */
 export const method = {
-  eyebrow: 'Method',
-  heading: 'Plot to keys, drawn as you scroll.',
+  eyebrow: 'How it works',
+  heading: 'From your kitchen table to your keys.',
   stages: [
-    {week: 'Week 0', title: 'Survey and design', body: 'Topographic survey, ground investigation and a design-and-build offer you can hold us to.'},
-    {week: 'Week 6', title: 'Groundworks', body: 'Piling, drainage and a slab poured level to within 3 mm. The part nobody sees, done first and done right.'},
-    {week: 'Week 18', title: 'Frame and envelope', body: 'Steel up a floor a week. The building is weathertight before the fit-out crews arrive.'},
-    {week: 'Week 52', title: 'Handover', body: 'Snagging, as-built drawings and the keys. The twelve-month aftercare visit is already in the diary.'},
+    {week: 'Week 0', title: 'A visit, not a sales pitch', body: 'We walk round the house with you, listen to how your family lives, and talk honestly about budget.'},
+    {week: 'Week 3', title: 'Drawings and one fixed price', body: 'Plans, planning permission and building regulations handled for you. One itemised price, in writing, before anything starts.'},
+    {week: 'Week 8', title: 'The build, without the chaos', body: 'One named site lead, a tidy site every evening, quiet hours around the school run, and a photo update every Friday.'},
+    {week: 'Week 30', title: 'Keys, and we come back', body: 'A walk-round together, every guarantee in one folder, and a visit at six months to put right anything that has settled.'},
   ],
 };
 
 export const services = {
-  eyebrow: 'Services',
-  heading: 'Three ways we build.',
-  note: 'Programmes illustrative — every site is different.',
+  eyebrow: 'What we build',
+  heading: 'Room for every stage of family life.',
+  note: 'Timescales illustrative — every home is different.',
   items: [
-    {name: 'Homes', weeks: 30, lines: ['Houses and low-rise apartments', 'Timber or masonry frame', 'Warranty-backed handover'], cta: 'Quote a home build'},
-    {name: 'Commercial', weeks: 52, lines: ['Offices, schools and clinics', 'Steel and concrete frames to 12 storeys', 'Live-site logistics, fully modelled'], cta: 'Quote a commercial build', featured: true},
-    {name: 'Fit-out', weeks: 16, lines: ['Cat A and Cat B fit-outs', 'Work inside occupied buildings', 'Energy retrofits'], cta: 'Quote a fit-out'},
+    {name: 'Lofts and renovations', weeks: 10, lines: ['Loft bedrooms, en-suites and dormers', 'Whole-house renovations, room by room', 'Insulation and upgrades that cut the bills'], cta: 'Ask about a loft'},
+    {name: 'Extensions', weeks: 16, lines: ['Kitchen, living and wraparound extensions', 'Stay living at home while we build', 'Planning and party-wall paperwork handled'], cta: 'Ask about an extension', featured: true},
+    {name: 'New family homes', weeks: 38, lines: ['From an empty plot to the keys', 'Designed around how your family lives', 'A ten-year structural warranty at handover'], cta: 'Ask about a new home'},
   ],
 };
 
 export const quote = {
-  eyebrow: 'Quote',
-  heading: 'Tell us about the site.',
-  body: 'An estimator, not a form-bot, replies within two working days. No obligation.',
-  /** Illustrative next start slot for the countdown. */
-  slot: '2027-03-01T07:30:00Z',
-  slotLabel: 'Next site start slot (illustrative)',
+  eyebrow: 'Get started',
+  heading: 'Tell us about your home.',
+  body: 'No pressure and no jargon. A real person, not a call centre, replies within two working days.',
+  stepsLabel: 'What happens next',
+  steps: [
+    {title: 'We call you back', body: 'Within two working days, at a time that suits — evenings included.'},
+    {title: 'A free home visit', body: 'An hour at your kitchen table, looking at the space and what you need from it.'},
+    {title: 'A written, fixed price', body: 'Itemised, so you can see exactly where the money goes. No obligation.'},
+  ],
+  cta: 'Book a free home visit',
 };

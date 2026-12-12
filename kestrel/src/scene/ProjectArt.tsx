@@ -1,182 +1,191 @@
 import {useId, type ReactNode} from 'react';
 
 /**
- * Dusk illustrations for the project reel, one per kind of build, drawn on
- * an 840×1120 (3:4) canvas in the hero's palette so the reel reads as the
- * same world. Lit windows are seeded, so they never reshuffle.
+ * Dusk illustrations for the project reel, one per kind of home build, drawn
+ * on an 840×1120 (3:4) canvas in the hero's palette so the reel reads as the
+ * same evening. The warm windows are the subject in every one.
  */
 
-export type ArtKind = 'apartments' | 'school' | 'warehouse' | 'bridge';
+export type ArtKind = 'extension' | 'loft' | 'newbuild' | 'gardenroom';
 
 const W = 840;
 const H = 1120;
-const GL = 820;
+const GL = 840;
+const GLASS = '#1b2130';
+const TRIM = '#d9d1c3';
 
-function rng(seed: number) {
-  let s = seed;
-  return () => (s = (s * 16807) % 2147483647) / 2147483647;
-}
-
-function Backdrop({id, children, horizon = GL}: {id: string; children: ReactNode; horizon?: number}) {
-  const r = rng(3);
+function Backdrop({id, children}: {id: string; children: ReactNode}) {
   return (
     <>
       <defs>
         <linearGradient id={`${id}-sky`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#06080c" />
-          <stop offset={String((horizon / H) * 0.6)} stopColor="#0f121a" />
-          <stop offset={String(horizon / H - 0.02)} stopColor="#3a2b1a" />
-          <stop offset={String(horizon / H)} stopColor="#141216" />
-          <stop offset="1" stopColor="#0a0b0e" />
+          <stop offset="0" stopColor="#0b0d16" />
+          <stop offset="0.45" stopColor="#1d1d2c" />
+          <stop offset={String(GL / H - 0.04)} stopColor="#7a4a32" />
+          <stop offset={String(GL / H)} stopColor="#151a12" />
+          <stop offset="1" stopColor="#0d100b" />
         </linearGradient>
-        <radialGradient id={`${id}-glow`} cx="0.5" cy={String(horizon / H)} r="0.7">
-          <stop offset="0" stopColor="#f5a524" stopOpacity="0.22" />
-          <stop offset="1" stopColor="#f5a524" stopOpacity="0" />
-        </radialGradient>
+        <linearGradient id={`${id}-warm`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#ffd796" />
+          <stop offset="1" stopColor="#f0a35a" />
+        </linearGradient>
+        <filter id={`${id}-blur`} x="-50%" y="-50%" width="200%" height="200%">
+          <feGaussianBlur stdDeviation="18" />
+        </filter>
       </defs>
       <rect width={W} height={H} fill={`url(#${id}-sky)`} />
-      <rect width={W} height={H} fill={`url(#${id}-glow)`} />
-      <g fill="#fff">
-        {Array.from({length: 26}, (_, i) => (
-          <circle key={i} cx={r() * W} cy={r() * horizon * 0.55} r={r() < 0.15 ? 1.8 : 1} opacity={0.2 + r() * 0.4} />
-        ))}
-      </g>
       {children}
     </>
   );
 }
 
-const LIT = '#ffcd85';
+/** A lit window with a soft glow behind it. */
+function Lit({id, x, y, w, h, bar = true}: {id: string; x: number; y: number; w: number; h: number; bar?: boolean}) {
+  return (
+    <g>
+      <rect x={x} y={y} width={w} height={h} fill="#ffb460" opacity="0.55" filter={`url(#${id}-blur)`} />
+      <rect x={x - 6} y={y - 6} width={w + 12} height={h + 12} fill={TRIM} />
+      <rect x={x} y={y} width={w} height={h} fill={`url(#${id}-warm)`} />
+      {bar && <line x1={x + w / 2} x2={x + w / 2} y1={y} y2={y + h} stroke={TRIM} strokeWidth="4" />}
+    </g>
+  );
+}
 
-function Apartments({id}: {id: string}) {
-  const r = rng(41);
-  const x0 = 210;
-  const fw = 420;
-  const fh = 60;
+function Dark({x, y, w, h}: {x: number; y: number; w: number; h: number}) {
+  return (
+    <g>
+      <rect x={x - 6} y={y - 6} width={w + 12} height={h + 12} fill={TRIM} opacity="0.7" />
+      <rect x={x} y={y} width={w} height={h} fill={GLASS} />
+    </g>
+  );
+}
+
+/** A rear kitchen extension, the family at the table inside. */
+function Extension({id}: {id: string}) {
   return (
     <Backdrop id={id}>
-      <rect x="0" y={GL} width={W} height={H - GL} fill="#0b0c10" />
-      <rect x="40" y="610" width="150" height={GL - 610} fill="#0e1016" />
-      <rect x="660" y="660" width="170" height={GL - 660} fill="#0d0f14" />
-      <rect x={x0} y={GL - 9 * fh - 18} width={fw} height={9 * fh + 18} fill="#15181e" />
-      {Array.from({length: 9}, (_, f) =>
-        Array.from({length: 5}, (_, c) => {
-          const lit = r() < 0.42;
-          return <rect key={`${f}-${c}`} x={x0 + 18 + c * 80} y={GL - (f + 1) * fh + 12} width="50" height="38" fill={lit ? LIT : '#222a36'} opacity={lit ? 0.5 + r() * 0.45 : 1} />;
-        }),
-      )}
-      <g stroke="#2f333b" strokeWidth="4">
-        {Array.from({length: 9}, (_, f) => (
-          <line key={f} x1={x0 - 10} x2={x0 + fw + 10} y1={GL - f * fh - 6} y2={GL - f * fh - 6} />
+      <rect x="120" y="420" width="420" height={GL - 420} fill="#7b6d59" />
+      <path d="M90 420 L330 250 L570 420 Z" fill="#26272c" />
+      <Dark x={180} y={480} w={110} h={100} />
+      <Lit id={id} x={370} y={480} w={110} h={100} />
+      {/* The glass box. */}
+      <rect x="300" y="610" width="460" height={GL - 610} fill="#3a2e24" />
+      <rect x="292" y="598" width="476" height="14" fill="#232327" />
+      <Lit id={id} x={322} y={630} w={416} h={GL - 630} bar={false} />
+      <g fill="#2a2a2e">
+        {[460, 600].map((x) => (
+          <rect key={x} x={x} y="630" width="5" height={GL - 630} />
         ))}
       </g>
-      <rect x={x0 - 10} y={GL - 9 * fh - 26} width={fw + 20} height="12" fill="#2a2d33" />
-      <path d="M96 820 C 70 760 92 700 120 690 C 150 700 168 760 140 820 Z" fill="#07080b" />
+      {/* Pendant, table, and the family around it. */}
+      <line x1="530" x2="530" y1="630" y2="680" stroke="#3a2e24" strokeWidth="2" />
+      <path d="M512 694 L530 676 L548 694 Z" fill="#3a2e24" />
+      <g fill="#2b1f16">
+        <rect x="420" y="770" width="230" height="10" />
+        <rect x="430" y="780" width="8" height="60" />
+        <rect x="632" y="780" width="8" height="60" />
+        <circle cx="440" cy="726" r="16" />
+        <path d="M418 770 Q440 736 462 770 Z" />
+        <circle cx="630" cy="722" r="17" />
+        <path d="M606 770 Q630 732 654 770 Z" />
+        <circle cx="535" cy="744" r="12" />
+        <path d="M518 770 Q535 748 552 770 Z" />
+      </g>
+      <path d={`M322 ${GL} L738 ${GL} L820 ${H} L250 ${H} Z`} fill="#ffc47a" opacity="0.12" />
     </Backdrop>
   );
 }
 
-function School({id}: {id: string}) {
-  const r = rng(77);
+/** A loft conversion: a lit dormer in the roof of a terraced house. */
+function Loft({id}: {id: string}) {
   return (
     <Backdrop id={id}>
-      <rect x="0" y={GL} width={W} height={H - GL} fill="#0b0c10" />
-      <path d={`M60 ${GL} V610 L420 540 L780 610 V${GL} Z`} fill="#17140f" />
-      <g stroke="#221d16" strokeWidth="3">
-        {Array.from({length: 47}, (_, i) => {
-          // Timber cladding, cut to the roof line.
-          const x = 70 + i * 15;
-          const roof = x <= 420 ? 610 - ((x - 60) / 360) * 70 : 540 + ((x - 420) / 360) * 70;
-          return <line key={i} x1={x} x2={x} y1={roof + 2} y2={GL} />;
-        })}
-      </g>
-      {[0, 1].map((row) =>
-        Array.from({length: 6}, (_, c) => {
-          const lit = r() < 0.7;
-          return <rect key={`${row}-${c}`} x={100 + c * 112} y={row ? 730 : 632} width="76" height="62" fill={lit ? LIT : '#222a36'} opacity={lit ? 0.55 + r() * 0.4 : 1} />;
-        }),
-      )}
-      <path d="M44 612 L420 538 L796 612" fill="none" stroke="#2a2520" strokeWidth="10" />
-      <rect x="360" y={GL - 70} width="120" height="70" fill="#0c0d10" />
-      <g stroke="#1d2027" strokeWidth="3">
-        {Array.from({length: 28}, (_, i) => (
-          <line key={i} x1={i * 31} x2={i * 31} y1="900" y2="1000" />
+      <rect x="0" y="520" width={W} height={GL - 520} fill="#5e4636" />
+      <g stroke="#4f3a2c" strokeWidth="2">
+        {Array.from({length: 22}, (_, i) => (
+          <line key={i} x1="0" x2={W} y1={530 + i * 14} y2={530 + i * 14} />
         ))}
-        <line x1="0" x2={W} y1="910" y2="910" />
-        <line x1="0" x2={W} y1="990" y2="990" />
+      </g>
+      <path d="M-20 520 L200 300 L640 300 L860 520 Z" fill="#26272c" />
+      {/* The new dormer. */}
+      <rect x="290" y="250" width="260" height="190" fill="#3a3b41" />
+      <rect x="276" y="236" width="288" height="18" fill="#1d1e22" />
+      <Lit id={id} x={322} y={290} w={196} h={120} />
+      <Dark x={120} y={600} w={150} h={140} />
+      <Lit id={id} x={570} y={600} w={150} h={140} />
+      <rect x="360" y="660" width="90" height={GL - 660} fill="#a8481f" />
+      <rect x="350" y="652" width="110" height="10" fill={TRIM} />
+      <rect x="600" y="236" width="40" height="68" fill="#5b3627" />
+    </Backdrop>
+  );
+}
+
+/** A new detached family home with a path to the door. */
+function NewBuild({id}: {id: string}) {
+  return (
+    <Backdrop id={id}>
+      <rect x="150" y="470" width="540" height={GL - 470} fill="#8a7a63" />
+      <path d="M110 470 L420 270 L730 470 Z" fill="#26272c" />
+      <rect x="560" y="300" width="44" height="90" fill="#5b3627" />
+      <Lit id={id} x={210} y={520} w={130} h={110} />
+      <Dark x={500} y={520} w={130} h={110} />
+      <Lit id={id} x={210} y={690} w={130} h={110} />
+      <Lit id={id} x={500} y={690} w={130} h={110} />
+      <rect x="384" y="690" width="72" height={GL - 690} fill="#a8481f" />
+      <path d="M360 680 L420 640 L480 680 Z" fill="#26272c" />
+      <path d={`M384 ${GL} L456 ${GL} L540 ${H} L300 ${H} Z`} fill="#2b2620" />
+      <g fill="#0a0e09">
+        <rect x="-20" y={GL - 10} width="390" height="44" rx="20" />
+        <rect x="470" y={GL - 10} width="390" height="44" rx="20" />
+      </g>
+      <g fill="#10140f">
+        <rect x="58" y="600" width="12" height={GL - 600} />
+        <circle cx="64" cy="560" r="64" />
+        <circle cx="100" cy="610" r="44" />
       </g>
     </Backdrop>
   );
 }
 
-function Warehouse({id}: {id: string}) {
+/** A garden office, lit, at the end of the lawn. */
+function GardenRoom({id}: {id: string}) {
   return (
     <Backdrop id={id}>
-      <rect x="0" y={GL} width={W} height={H - GL} fill="#0b0c10" />
-      <path d={`M30 ${GL} V640 L420 590 L810 640 V${GL} Z`} fill="#15181d" />
-      <g stroke="#1e2228" strokeWidth="2">
-        {Array.from({length: 26}, (_, i) => (
-          <line key={i} x1={40 + i * 30} x2={40 + i * 30} y1={640 - (Math.min(i * 30 + 10, 790 - i * 30) / 390) * 50} y2={GL} />
+      <path d={`M0 ${GL - 120} C 200 ${GL - 150} 600 ${GL - 150} ${W} ${GL - 120} V${GL} H0 Z`} fill="#121611" />
+      <rect x="230" y="560" width="380" height="200" fill="#3a2e24" />
+      <g stroke="#2e241c" strokeWidth="2">
+        {Array.from({length: 24}, (_, i) => (
+          <line key={i} x1={234 + i * 16} x2={234 + i * 16} y1="560" y2="760" />
         ))}
       </g>
-      {[0, 1, 2, 3].map((d) => (
-        <g key={d}>
-          <rect x={92 + d * 172} y="690" width="120" height="130" fill="#20242b" />
-          <g stroke="#2c3139" strokeWidth="2">
-            {Array.from({length: 12}, (_, k) => (
-              <line key={k} x1={92 + d * 172} x2={212 + d * 172} y1={700 + k * 10} y2={700 + k * 10} />
-            ))}
-          </g>
-          <circle cx={152 + d * 172} cy="676" r="5" fill={LIT} />
-          <circle cx={152 + d * 172} cy="676" r="16" fill="#f5a524" opacity="0.18" />
-        </g>
-      ))}
-      <rect x="30" y="632" width="780" height="10" fill="#2a2d33" />
-      <g fill="#06070a">
-        <rect x="430" y="880" width="300" height="96" rx="4" />
-        <rect x="320" y="898" width="104" height="78" rx="6" />
-        <circle cx="370" cy="986" r="18" />
-        <circle cx="520" cy="986" r="18" />
-        <circle cx="680" cy="986" r="18" />
+      <rect x="216" y="540" width="408" height="22" fill="#232327" />
+      <Lit id={id} x={262} y={600} w={276} h={160} bar={false} />
+      <g fill="#2a2a2e">
+        <rect x="398" y="600" width="5" height="160" />
       </g>
-      <rect x="334" y="908" width="44" height="26" fill="#222a36" />
-    </Backdrop>
-  );
-}
-
-function Bridge({id}: {id: string}) {
-  const DECK = 690;
-  const WATER = 840;
-  const arch = 'M90 690 Q420 380 750 690';
-  return (
-    <Backdrop id={id} horizon={WATER}>
-      <rect x="0" y={WATER} width={W} height={H - WATER} fill="#0a0c10" />
-      <path d={`M0 ${WATER} V700 L120 720 L130 ${WATER} Z`} fill="#0e1014" />
-      <path d={`M${W} ${WATER} V700 L720 720 L710 ${WATER} Z`} fill="#0e1014" />
-      <g stroke="#5b6068" strokeWidth="2">
-        {Array.from({length: 17}, (_, i) => {
-          const x = 130 + i * 36.25;
-          const t = (x - 90) / 660;
-          const y = (1 - t) * (1 - t) * 690 + 2 * (1 - t) * t * 380 + t * t * 690;
-          return <line key={i} x1={x} x2={x} y1={y} y2={DECK} />;
-        })}
+      {/* Someone at a desk. */}
+      <g fill="#2b1f16">
+        <rect x="300" y="704" width="140" height="8" />
+        <circle cx="352" cy="664" r="14" />
+        <path d="M332 704 Q352 674 372 704 Z" />
       </g>
-      <path d={arch} fill="none" stroke="#8d939c" strokeWidth="10" />
-      <rect x="0" y={DECK} width={W} height="14" fill="#2c3037" />
-      <g fill={LIT}>
-        {Array.from({length: 14}, (_, i) => (
-          <circle key={i} cx={30 + i * 60} cy={DECK - 6} r="3" />
+      <rect x="560" y="640" width="30" height="40" fill="#ffd796" opacity="0.9" />
+      <path d={`M262 760 L538 760 L620 ${GL + 40} L190 ${GL + 40} Z`} fill="#ffc47a" opacity="0.1" />
+      {/* Stepping stones across the lawn. */}
+      <g fill="#2b2620">
+        {[
+          [420, 900, 50],
+          [430, 980, 58],
+          [415, 1070, 66],
+        ].map(([cx, cy, r]) => (
+          <ellipse key={cy} cx={cx} cy={cy} rx={r} ry={r * 0.32} />
         ))}
       </g>
-      {/* Reflection. */}
-      <g opacity="0.22" transform={`translate(0 ${2 * WATER}) scale(1 -1)`}>
-        <path d={arch} fill="none" stroke="#8d939c" strokeWidth="10" />
-        <rect x="0" y={DECK} width={W} height="14" fill="#2c3037" />
-      </g>
-      <g stroke="#f5a524" strokeOpacity="0.25" strokeWidth="2">
-        {Array.from({length: 14}, (_, i) => (
-          <line key={i} x1={20 + i * 60} x2={44 + i * 60} y1={WATER + 160 + (i % 3) * 14} y2={WATER + 160 + (i % 3) * 14} />
-        ))}
+      <g fill="#090b09">
+        <path d="M700 1120 C 706 960 700 820 690 700 L716 700 C 726 820 732 960 740 1120 Z" />
+        <circle cx="700" cy="560" r="130" />
+        <circle cx="790" cy="640" r="100" />
+        <circle cx="630" cy="640" r="80" />
       </g>
     </Backdrop>
   );
@@ -184,7 +193,7 @@ function Bridge({id}: {id: string}) {
 
 export function ProjectArt({kind}: {kind: ArtKind}) {
   const id = `pa${useId().replace(/:/g, '')}`;
-  const Art = {apartments: Apartments, school: School, warehouse: Warehouse, bridge: Bridge}[kind];
+  const Art = {extension: Extension, loft: Loft, newbuild: NewBuild, gardenroom: GardenRoom}[kind];
   return (
     <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice" className="size-full" aria-hidden="true">
       <Art id={id} />

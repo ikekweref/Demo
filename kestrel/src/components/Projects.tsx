@@ -58,23 +58,23 @@ export function Projects() {
   }, []);
 
   return (
-    <section ref={rootRef} id="projects" aria-labelledby="projects-title" className="relative bg-ink" style={{height: `${SECTION_VH}svh`}}>
+    <section ref={rootRef} id="projects" aria-labelledby="projects-title" className="relative bg-paper" style={{height: `${SECTION_VH}svh`}}>
       <div className="sticky top-0 flex h-screen-s flex-col justify-center overflow-hidden pt-16 md:flex-row md:items-center md:justify-start md:pt-0">
-        <div className="relative z-10 shrink-0 px-4 sm:px-6 md:flex md:w-[32vw] md:flex-col md:justify-center md:self-stretch md:bg-ink md:pr-10 md:pl-[6vw] md:shadow-[28px_0_36px_6px_#07080b]">
-          <p className="font-mono text-label text-amber uppercase">{intro.eyebrow}</p>
-          <h2 id="projects-title" className="mt-4 font-display text-display text-white">
+        <div className="relative z-10 shrink-0 px-4 sm:px-6 md:flex md:w-[32vw] md:flex-col md:justify-center md:self-stretch md:bg-paper md:pr-10 md:pl-[6vw] md:shadow-[28px_0_36px_6px_#efe9df]">
+          <p className="text-[0.9375rem] font-semibold text-brick">{intro.eyebrow}</p>
+          <h2 id="projects-title" className="mt-3 font-display text-display text-soil">
             {intro.heading}
           </h2>
-          <p className="mt-5 max-w-[26rem] text-body text-concrete/70 max-md:hidden">{intro.body}</p>
-          <div className="mt-8 flex items-center gap-4 font-mono text-label text-concrete/60 uppercase max-md:hidden" aria-hidden="true">
+          <p className="mt-5 max-w-[26rem] text-body text-muted max-md:hidden">{intro.body}</p>
+          <div className="mt-8 flex items-center gap-4 font-mono text-label text-muted max-md:hidden" aria-hidden="true">
             <span>
-              <span ref={countRef} className="text-white">
+              <span ref={countRef} className="text-soil">
                 01
               </span>{' '}
               / 0{projects.length}
             </span>
-            <span className="relative h-px w-32 bg-white/15">
-              <span ref={barRef} className="absolute inset-0 origin-left bg-amber" style={{transform: 'scaleX(0)'}} />
+            <span className="relative h-px w-32 bg-soil/15">
+              <span ref={barRef} className="absolute inset-0 origin-left bg-brick" style={{transform: 'scaleX(0)'}} />
             </span>
           </div>
         </div>
@@ -89,7 +89,7 @@ export function Projects() {
               className="w-[70vw] shrink-0 origin-bottom sm:w-[44vw] md:w-[clamp(16rem,24vw,23rem)]"
             >
               <figure>
-                <div className="relative aspect-[3/4] overflow-hidden rounded-[6px] bg-ink-2" role="img" aria-label={`${entry.title}: ${entry.body}`}>
+                <div className="relative aspect-[3/4] overflow-hidden rounded-[20px] bg-paper-2 shadow-[0_24px_50px_-28px_rgb(31_26_21/0.45)]" role="img" aria-label={`${entry.title}: ${entry.body}`}>
                   <div
                     ref={(el) => {
                       if (el) artRefs.current[i] = el;
@@ -98,15 +98,15 @@ export function Projects() {
                   >
                     <ProjectArt kind={entry.art} />
                   </div>
-                  <span className="absolute top-3 left-3 rounded-[3px] bg-ink/70 px-2 py-1 font-mono text-[0.625rem] tracking-[0.14em] text-white uppercase backdrop-blur">
+                  <span className="absolute top-4 left-4 rounded-full bg-cream/90 px-3 py-1 text-[0.75rem] font-semibold text-soil">
                     {entry.tag}
                   </span>
                 </div>
                 <figcaption className="mt-4 flex gap-4">
-                  <span className="font-mono text-label text-amber">0{i + 1}</span>
+                  
                   <span>
-                    <span className="block font-display text-[0.9375rem] tracking-[0.08em] text-white uppercase">{entry.title}</span>
-                    <span className="mt-1.5 block text-[0.875rem] leading-relaxed text-concrete/65">{entry.body}</span>
+                    <span className="block font-display text-[1.375rem] leading-tight text-soil">{entry.title}</span>
+                    <span className="mt-1.5 block text-[0.9375rem] leading-relaxed text-muted">{entry.body}</span>
                   </span>
                 </figcaption>
               </figure>

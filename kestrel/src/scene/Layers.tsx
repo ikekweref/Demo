@@ -1,24 +1,47 @@
 import type {Ref} from 'react';
 
 /**
- * The hero scene, drawn as SVG and cut into layers that all share one
- * 2688×1520 canvas and one crop (`xMidYMid slice`), so they stay registered
- * at every viewport — the same rule as a layered render, without the render.
- * The building sits centred so a portrait phone still frames it whole.
+ * The hero scene: a family home at dusk, drawn as SVG and cut into layers
+ * that all share one 2688×1520 canvas and one crop (`xMidYMid slice`), so
+ * they stay registered at every viewport. The house sits centred, so a
+ * portrait phone still frames it whole.
  */
 
 export const W = 2688;
 export const H = 1520;
-/** Ground line. */
+/** Ground line, first-floor line, wall plate, top of the roof. */
 export const G = 1250;
-export const FLOOR = 78;
-export const FLOORS = 12;
-/** Top of the finished frame. */
-export const TOP = G - FLOORS * FLOOR;
-const BX0 = 1064;
-const BAY = 70;
-const BAYS = 8;
-const BX1 = BX0 + BAY * BAYS;
+export const MID = 1100;
+export const PLATE = 950;
+export const RIDGE = 740;
+export const ROOF_TOP = 690;
+
+const X0 = 1024;
+const X1 = 1664;
+const EAVE0 = 994;
+const EAVE1 = 1694;
+const R0 = 1164;
+const R1 = 1524;
+const EX1 = 1904;
+const EX_TOP = 1100;
+
+type Box = {x0: number; x1: number; y0: number; y1: number};
+const DOOR: Box = {x0: 1314, x1: 1374, y0: 1110, y1: G};
+const GF: Box[] = [
+  {x0: 1074, x1: 1234, y0: 1130, y1: 1215},
+  {x0: 1454, x1: 1614, y0: 1130, y1: 1215},
+];
+const FF: Box[] = [
+  {x0: 1084, x1: 1194, y0: 985, y1: 1070},
+  {x0: 1289, x1: 1399, y0: 985, y1: 1070},
+  {x0: 1494, x1: 1604, y0: 985, y1: 1070},
+];
+const GLASS: Box = {x0: 1684, x1: 1888, y0: 1114, y1: G};
+const OPENINGS = [DOOR, ...GF, ...FF];
+
+/** The roof's top edge above any x: hips at each end, a level ridge between. */
+const roofY = (x: number) => (x < R0 ? PLATE - ((x - EAVE0) / (R0 - EAVE0)) * (PLATE - RIDGE) : x > R1 ? RIDGE + ((x - R1) / (EAVE1 - R1)) * (PLATE - RIDGE) : RIDGE);
+const ROOF = `M${EAVE0} ${PLATE} L${R0} ${RIDGE} L${R1} ${RIDGE} L${EAVE1} ${PLATE} Z`;
 
 const svgProps = {
   viewBox: `0 0 ${W} ${H}`,
@@ -27,7 +50,6 @@ const svgProps = {
   'aria-hidden': true,
 } as const;
 
-/** Deterministic noise, so the skyline and lit windows never reshuffle. */
 function rng(seed: number) {
   let s = seed;
   return () => (s = (s * 16807) % 2147483647) / 2147483647;
@@ -35,28 +57,21 @@ function rng(seed: number) {
 
 export function Sky() {
   const r = rng(7);
-  const stars = Array.from({length: 70}, () => ({x: r() * W, y: r() * 700, o: 0.15 + r() * 0.5, s: r() < 0.12 ? 2.2 : 1.2}));
-  const blocks: {x: number; w: number; h: number}[] = [];
-  for (let x = -20; x < W; ) {
-    const w = 60 + r() * 150;
-    blocks.push({x, w, h: 70 + r() * (x > 900 && x < 1800 ? 160 : 330)});
-    x += w + r() * 18;
-  }
-  const r2 = rng(19);
+  const stars = Array.from({length: 60}, () => ({x: r() * W, y: r() * 640, o: 0.15 + r() * 0.5, s: r() < 0.12 ? 2.2 : 1.2}));
   return (
     <svg {...svgProps}>
       <defs>
         <linearGradient id="ks-sky" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#05070b" />
-          <stop offset="0.5" stopColor="#0c0f16" />
-          <stop offset="0.74" stopColor="#1d1914" />
-          <stop offset="0.82" stopColor="#3b2b18" />
-          <stop offset="0.84" stopColor="#121014" />
-          <stop offset="1" stopColor="#0a0b0e" />
+          <stop offset="0" stopColor="#0b0d16" />
+          <stop offset="0.45" stopColor="#1a1b2a" />
+          <stop offset="0.7" stopColor="#3b2c2c" />
+          <stop offset="0.8" stopColor="#7a4a32" />
+          <stop offset="0.83" stopColor="#1a1612" />
+          <stop offset="1" stopColor="#0e0f0c" />
         </linearGradient>
         <radialGradient id="ks-glow" cx="0.5" cy="0.82" r="0.55" gradientTransform="translate(0.5 0.82) scale(1 0.45) translate(-0.5 -0.82)">
-          <stop offset="0" stopColor="#f5a524" stopOpacity="0.28" />
-          <stop offset="1" stopColor="#f5a524" stopOpacity="0" />
+          <stop offset="0" stopColor="#ffb36b" stopOpacity="0.35" />
+          <stop offset="1" stopColor="#ffb36b" stopOpacity="0" />
         </radialGradient>
       </defs>
       <rect width={W} height={H} fill="url(#ks-sky)" />
@@ -66,270 +81,316 @@ export function Sky() {
           <circle key={i} cx={s.x} cy={s.y} r={s.s} opacity={s.o} />
         ))}
       </g>
-      {/* Far skyline. */}
-      <g fill="#10131a">
-        {blocks.map((b, i) => (
-          <rect key={i} x={b.x} y={G - b.h} width={b.w} height={b.h + 4} />
-        ))}
-      </g>
-      <g fill="#ffcd85">
-        {blocks.flatMap((b, i) =>
-          Array.from({length: Math.floor(b.h / 40)}, (_, k) =>
-            r2() < 0.22 ? <rect key={`${i}-${k}`} x={b.x + 10 + r2() * (b.w - 26)} y={G - b.h + 18 + k * 40} width="7" height="10" opacity={0.18 + r2() * 0.3} /> : null,
-          ),
-        )}
-      </g>
-      <rect x="0" y={G} width={W} height={H - G} fill="#0a0b0e" />
+      {/* A low line of distant rooftops and trees. */}
+      <path
+        d={`M0 ${G} L0 1150 L120 1120 L240 1150 L300 1135 C 360 1080 420 1080 470 1130 L620 1150 L700 1120 L820 1150 L900 1150 L1000 1110 L1100 1150 L1600 1150 L1700 1115 L1800 1150 L1950 1140 C 2010 1070 2090 1070 2140 1130 L2260 1150 L2380 1118 L2500 1150 L2688 1140 L2688 ${G} Z`}
+        fill="#171515"
+      />
     </svg>
   );
 }
 
-export function Frame({clipRef, coreRef}: {clipRef: Ref<SVGRectElement>; coreRef: Ref<SVGRectElement>}) {
+/** The timber frame: stud walls a storey at a time, then the roof trusses. */
+export function Frame({clipRef}: {clipRef: Ref<SVGRectElement>}) {
+  const studs: {x: number; y0: number; y1: number}[] = [];
+  const wall = (from: number, to: number, y0: number, y1: number) => {
+    for (let x = from; x <= to; x += 32) {
+      const hit = OPENINGS.find((o) => x > o.x0 - 4 && x < o.x1 + 4 && o.y0 < y1 && o.y1 > y0);
+      if (!hit) studs.push({x, y0, y1});
+      else {
+        if (hit.y0 > y0) studs.push({x, y0, y1: hit.y0});
+        if (hit.y1 < y1) studs.push({x, y0: hit.y1, y1});
+      }
+    }
+  };
+  wall(X0, X1, MID, G);
+  wall(X0, X1, PLATE, MID);
+  const trusses: number[] = [];
+  for (let x = EAVE0 + 30; x < EAVE1 - 20; x += 40) trusses.push(x);
   return (
     <svg {...svgProps}>
       <defs>
         <clipPath id="kf-clip">
           <rect ref={clipRef} x="0" y={G} width={W} height={H} />
         </clipPath>
-        <clipPath id="kf-core">
-          <rect ref={coreRef} x="0" y={G} width={W} height={H} />
-        </clipPath>
       </defs>
-      {/* The concrete core runs a floor ahead of the steel. */}
-      <g clipPath="url(#kf-core)">
-        <rect x={BX0 + BAY * 3 + 6} y={TOP - 70} width={BAY * 2 - 12} height={G - TOP + 70} fill="#2f3238" />
-        {Array.from({length: FLOORS + 1}, (_, f) => (
-          <line key={f} x1={BX0 + BAY * 3 + 6} x2={BX0 + BAY * 5 - 6} y1={G - f * FLOOR} y2={G - f * FLOOR} stroke="#3c4047" strokeWidth="2" />
-        ))}
-      </g>
       <g clipPath="url(#kf-clip)">
-        {/* Bracing in the end bays. */}
-        <g stroke="#4f545c" strokeWidth="3">
-          {Array.from({length: FLOORS}, (_, f) =>
-            [0, BAYS - 1].map((c) => {
-              const x = BX0 + c * BAY;
-              const y = G - f * FLOOR;
-              return (
-                <g key={`${f}-${c}`}>
-                  <line x1={x} y1={y} x2={x + BAY} y2={y - FLOOR} />
-                  <line x1={x + BAY} y1={y} x2={x} y2={y - FLOOR} />
-                </g>
-              );
-            }),
-          )}
-        </g>
-        {/* Columns. */}
-        <g fill="#737983">
-          {Array.from({length: BAYS + 1}, (_, c) => (
-            <rect key={c} x={BX0 + c * BAY - 5} y={TOP} width="10" height={G - TOP} />
+        <g stroke="#a88c63" strokeWidth="6">
+          {studs.map((s, i) => (
+            <line key={i} x1={s.x} x2={s.x} y1={s.y0} y2={s.y1} />
+          ))}
+          {/* The kitchen extension: posts either side of the glass. */}
+          {[X1 + 16, 1780, EX1 - 6].map((x) => (
+            <line key={x} x1={x} x2={x} y1={EX_TOP} y2={G} />
           ))}
         </g>
-        {/* Floor slabs, with a lit leading edge. */}
-        {Array.from({length: FLOORS}, (_, i) => {
-          const y = G - (i + 1) * FLOOR;
-          return (
-            <g key={i}>
-              <rect x={BX0 - 14} y={y} width={BX1 - BX0 + 28} height="9" fill="#585d66" />
-              <line x1={BX0 - 14} x2={BX1 + 14} y1={y + 0.5} y2={y + 0.5} stroke="#b9b2a5" strokeOpacity="0.55" strokeWidth="1.5" />
-            </g>
-          );
-        })}
+        <g fill="#7f6a4c">
+          <rect x={X0 - 6} y={G - 10} width={X1 - X0 + 12} height="10" />
+          <rect x={X0 - 10} y={MID - 8} width={X1 - X0 + 20} height="16" />
+          <rect x={X0 - 10} y={PLATE - 8} width={X1 - X0 + 20} height="14" />
+          <rect x={X1} y={EX_TOP - 10} width={EX1 - X1 + 8} height="14" />
+          {OPENINGS.map((o, i) => (
+            <rect key={i} x={o.x0 - 8} y={o.y0 - 10} width={o.x1 - o.x0 + 16} height="10" />
+          ))}
+        </g>
+        {/* Roof trusses: verticals and a zigzag web under the rafters. */}
+        <g stroke="#a88c63" fill="none">
+          <path d={ROOF} strokeWidth="7" />
+          {trusses.map((x) => (
+            <line key={x} x1={x} x2={x} y1={PLATE} y2={roofY(x)} strokeWidth="4" />
+          ))}
+          <path d={trusses.map((x, i) => `${i ? 'L' : 'M'}${x} ${i % 2 ? roofY(x) : PLATE}`).join(' ')} strokeWidth="3" />
+        </g>
       </g>
     </svg>
   );
 }
 
+/** Render, roof slates, window frames: the house closing in. */
 export function Skin({clipRef}: {clipRef: Ref<SVGRectElement>}) {
-  const r = rng(31);
+  const pane = (o: Box, k: string) => (
+    <g key={k}>
+      <rect x={o.x0 - 7} y={o.y0 - 7} width={o.x1 - o.x0 + 14} height={o.y1 - o.y0 + 14} fill="#d9d1c3" />
+      <rect x={o.x0} y={o.y0} width={o.x1 - o.x0} height={o.y1 - o.y0} fill="#1b2130" />
+      <line x1={(o.x0 + o.x1) / 2} x2={(o.x0 + o.x1) / 2} y1={o.y0} y2={o.y1} stroke="#d9d1c3" strokeWidth="5" />
+    </g>
+  );
   return (
     <svg {...svgProps}>
       <defs>
         <clipPath id="kk-clip">
           <rect ref={clipRef} x="0" y={G} width={W} height={H} />
         </clipPath>
-        <linearGradient id="kk-glass" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#273140" />
-          <stop offset="1" stopColor="#141922" />
+        <linearGradient id="kk-render" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#9a8a72" />
+          <stop offset="1" stopColor="#7b6d59" />
         </linearGradient>
       </defs>
       <g clipPath="url(#kk-clip)">
-        <rect x={BX0 - 6} y={TOP} width={BX1 - BX0 + 12} height={G - TOP} fill="#15181e" />
-        {Array.from({length: FLOORS}, (_, f) =>
-          Array.from({length: BAYS}, (_, c) => {
-            const lit = r() < 0.36;
-            return (
-              <rect
-                key={`${f}-${c}`}
-                x={BX0 + c * BAY + 6}
-                y={G - (f + 1) * FLOOR + 13}
-                width={BAY - 12}
-                height={FLOOR - 19}
-                fill={lit ? '#ffcd85' : 'url(#kk-glass)'}
-                opacity={lit ? 0.45 + r() * 0.45 : 1}
-              />
-            );
-          }),
-        )}
-        {/* Spandrels and mullions. */}
-        <g fill="#22262d">
-          {Array.from({length: FLOORS}, (_, f) => (
-            <rect key={f} x={BX0 - 6} y={G - (f + 1) * FLOOR} width={BX1 - BX0 + 12} height="13" />
+        {/* Walls and plinth. */}
+        <rect x={X0} y={PLATE} width={X1 - X0} height={G - PLATE} fill="url(#kk-render)" />
+        <rect x={X0} y={G - 28} width={X1 - X0} height="28" fill="#5b3627" />
+        {/* Kitchen extension in dark timber cladding. */}
+        <rect x={X1} y={EX_TOP} width={EX1 - X1} height={G - EX_TOP} fill="#3a2e24" />
+        <g stroke="#2e241c" strokeWidth="2">
+          {Array.from({length: 8}, (_, i) => (
+            <line key={i} x1={X1 + 6 + i * 3} x2={X1 + 6 + i * 3} y1={EX_TOP} y2={G} />
           ))}
         </g>
-        <g fill="#2c3038">
-          {Array.from({length: BAYS + 1}, (_, c) => (
-            <rect key={c} x={BX0 + c * BAY - 6} y={TOP} width="12" height={G - TOP} />
+        <rect x={GLASS.x0} y={GLASS.y0} width={GLASS.x1 - GLASS.x0} height={GLASS.y1 - GLASS.y0} fill="#1b2130" />
+        <g fill="#2a2a2e">
+          {[1752, 1820].map((x) => (
+            <rect key={x} x={x} y={GLASS.y0} width="5" height={GLASS.y1 - GLASS.y0} />
           ))}
         </g>
-        {/* Parapet and plant room. */}
-        <rect x={BX0 - 16} y={TOP - 20} width={BX1 - BX0 + 32} height="20" fill="#2a2d33" />
-        <rect x={BX0 + BAY * 2.5} y={TOP - 74} width={BAY * 3} height="54" fill="#1f2228" />
-        <g stroke="#34383f" strokeWidth="2">
-          {Array.from({length: 9}, (_, i) => (
-            <line key={i} x1={BX0 + BAY * 2.5 + 14} x2={BX0 + BAY * 5.5 - 14} y1={TOP - 64 + i * 5} y2={TOP - 64 + i * 5} />
-          ))}
+        <rect x={X1 - 4} y={EX_TOP - 14} width={EX1 - X1 + 12} height="14" fill="#232327" />
+        {/* Roof, slates, chimney. */}
+        <path d={ROOF} fill="#26272c" />
+        <g stroke="#303137" strokeWidth="2">
+          {Array.from({length: 14}, (_, i) => {
+            const y = RIDGE + 8 + i * 15;
+            const t = (y - RIDGE) / (PLATE - RIDGE);
+            return <line key={i} x1={R0 - t * (R0 - EAVE0)} x2={R1 + t * (EAVE1 - R1)} y1={y} y2={y} />;
+          })}
         </g>
+        <rect x={EAVE0 - 4} y={PLATE - 4} width={EAVE1 - EAVE0 + 8} height="10" fill="#1d1e22" />
+        <rect x="1452" y={ROOF_TOP} width="48" height={RIDGE - ROOF_TOP + 4} fill="#5b3627" />
+        <rect x="1446" y={ROOF_TOP - 8} width="60" height="10" fill="#4a2b1f" />
+        <rect x="1460" y={ROOF_TOP - 22} width="12" height="14" fill="#6b3f2c" />
+        <rect x="1480" y={ROOF_TOP - 18} width="12" height="10" fill="#6b3f2c" />
+        {/* Windows, front door and porch. */}
+        {[...GF, ...FF].map((o, i) => pane(o, `w${i}`))}
+        <rect x={DOOR.x0 - 7} y={DOOR.y0 - 7} width={DOOR.x1 - DOOR.x0 + 14} height={DOOR.y1 - DOOR.y0 + 7} fill="#d9d1c3" />
+        <rect x={DOOR.x0} y={DOOR.y0} width={DOOR.x1 - DOOR.x0} height={DOOR.y1 - DOOR.y0} fill="#a8481f" />
+        <rect x={DOOR.x0 + 18} y={DOOR.y0 + 16} width="24" height="38" fill="#1b2130" />
+        <path d={`M${DOOR.x0 - 30} ${DOOR.y0 - 12} L${(DOOR.x0 + DOOR.x1) / 2} ${DOOR.y0 - 52} L${DOOR.x1 + 30} ${DOOR.y0 - 12} Z`} fill="#26272c" />
       </g>
+    </svg>
+  );
+}
+
+/** The lights coming on: drawn over the windows, faded in as one layer. */
+export function Lights() {
+  const lit = [GF[0], GF[1], FF[0], FF[2]];
+  return (
+    <svg {...svgProps}>
+      <defs>
+        <linearGradient id="kl-warm" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#ffd796" />
+          <stop offset="1" stopColor="#f0a35a" />
+        </linearGradient>
+        <filter id="kl-blur" x="-50%" y="-50%" width="200%" height="200%">
+          <feGaussianBlur stdDeviation="22" />
+        </filter>
+        <linearGradient id="kl-spill" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#ffc47a" stopOpacity="0.35" />
+          <stop offset="1" stopColor="#ffc47a" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <g filter="url(#kl-blur)" opacity="0.7">
+        {[...lit, GLASS].map((o, i) => (
+          <rect key={i} x={o.x0} y={o.y0} width={o.x1 - o.x0} height={o.y1 - o.y0} fill="#ffb460" />
+        ))}
+      </g>
+      {/* Light spilling out of the kitchen onto the garden. */}
+      <path d={`M${GLASS.x0} ${G} L${GLASS.x1} ${G} L${GLASS.x1 + 120} ${H} L${GLASS.x0 - 80} ${H} Z`} fill="url(#kl-spill)" />
+      {lit.map((o, i) => (
+        <g key={i}>
+          <rect x={o.x0} y={o.y0} width={o.x1 - o.x0} height={o.y1 - o.y0} fill="url(#kl-warm)" />
+          <line x1={(o.x0 + o.x1) / 2} x2={(o.x0 + o.x1) / 2} y1={o.y0} y2={o.y1} stroke="#d9d1c3" strokeWidth="5" />
+        </g>
+      ))}
+      <rect x={GLASS.x0} y={GLASS.y0} width={GLASS.x1 - GLASS.x0} height={GLASS.y1 - GLASS.y0} fill="url(#kl-warm)" />
+      <g fill="#2a2a2e">
+        {[1752, 1820].map((x) => (
+          <rect key={x} x={x} y={GLASS.y0} width="5" height={GLASS.y1 - GLASS.y0} />
+        ))}
+      </g>
+      {/* A pendant over the kitchen table. */}
+      <line x1="1786" x2="1786" y1={GLASS.y0} y2={GLASS.y0 + 40} stroke="#3a2e24" strokeWidth="2" />
+      <path d={`M1772 ${GLASS.y0 + 52} L1786 ${GLASS.y0 + 38} L1800 ${GLASS.y0 + 52} Z`} fill="#3a2e24" />
+      <rect x={DOOR.x0 + 18} y={DOOR.y0 + 16} width="24" height="38" fill="url(#kl-warm)" />
     </svg>
   );
 }
 
 export function Neighbours() {
   const r = rng(53);
-  const blocks = [
-    {x: -10, w: 470, top: 1010, fill: '#0c0e13'},
-    {x: 470, w: 520, top: 870, fill: '#0e1117'},
-    {x: 1700, w: 560, top: 950, fill: '#0d1015'},
-    {x: 2260, w: 440, top: 1050, fill: '#0b0d12'},
+  const houses = [
+    {x0: 300, x1: 820, wall: 1010, apex: 800, fill: '#141418'},
+    {x0: 2000, x1: 2470, wall: 1040, apex: 860, fill: '#131317'},
   ];
   return (
     <svg {...svgProps}>
-      {blocks.map((b, i) => (
+      {houses.map((h, i) => (
         <g key={i}>
-          <rect x={b.x} y={b.top} width={b.w} height={H - b.top} fill={b.fill} />
-          <rect x={b.x} y={b.top} width={b.w} height="3" fill="#2a2620" />
-          <g fill="#ffcd85">
-            {Array.from({length: Math.floor((G - b.top) / 44)}, (_, row) =>
-              Array.from({length: Math.floor(b.w / 52)}, (_, col) =>
-                r() < 0.2 ? <rect key={`${row}-${col}`} x={b.x + 18 + col * 52} y={b.top + 24 + row * 44} width="22" height="18" opacity={0.12 + r() * 0.3} /> : null,
-              ),
-            )}
-          </g>
+          <rect x={h.x0} y={h.wall} width={h.x1 - h.x0} height={G - h.wall + 4} fill={h.fill} />
+          <path d={`M${h.x0 - 30} ${h.wall} L${(h.x0 + h.x1) / 2} ${h.apex} L${h.x1 + 30} ${h.wall} Z`} fill="#0f0f12" />
+          {Array.from({length: 2}, (_, row) =>
+            Array.from({length: 4}, (_, col) =>
+              r() < 0.4 ? (
+                <rect key={`${row}-${col}`} x={h.x0 + 50 + col * ((h.x1 - h.x0 - 100) / 4)} y={h.wall + 40 + row * 110} width="54" height="50" fill="#ffcd85" opacity={0.25 + r() * 0.35} />
+              ) : null,
+            ),
+          )}
         </g>
       ))}
+      {/* Garden trees between the houses. */}
+      <g fill="#10140f">
+        <rect x="934" y="1060" width="14" height="190" />
+        <circle cx="941" cy="1010" r="62" />
+        <circle cx="905" cy="1050" r="44" />
+        <circle cx="975" cy="1046" r="46" />
+        <rect x="1948" y="1100" width="12" height="150" />
+        <circle cx="1954" cy="1070" r="44" />
+      </g>
     </svg>
   );
 }
 
-/** A tower crane: lattice mast, jib over the frame, a beam on the hook. */
-export function Crane() {
-  const MX = 856;
-  const MW = 40;
-  const JT = 146;
-  const JB = 176;
-  const zig = (x0: number, x1: number, y0: number, y1: number, step: number) => {
-    let d = `M${x0} ${y1}`;
-    for (let x = x0, up = true; x < x1; x += step, up = !up) d += ` L${Math.min(x + step, x1)} ${up ? y0 : y1}`;
-    return d;
-  };
-  let mast = `M${MX - MW / 2} ${G}`;
-  for (let y = G, left = true; y > JB; y -= 40, left = !left) mast += ` L${left ? MX + MW / 2 : MX - MW / 2} ${Math.max(y - 40, JB)}`;
+/** A big old tree in the foreground, framing the scene on the left. */
+export function Tree() {
   return (
     <svg {...svgProps}>
-      <g stroke="#454a53" fill="none">
-        <line x1={MX - MW / 2} x2={MX - MW / 2} y1={G} y2={JB} strokeWidth="6" />
-        <line x1={MX + MW / 2} x2={MX + MW / 2} y1={G} y2={JB} strokeWidth="6" />
-        <path d={mast} strokeWidth="3" />
-        {/* Jib and counter-jib. */}
-        <line x1="600" x2="1960" y1={JT} y2={JT} strokeWidth="5" />
-        <line x1="600" x2="1960" y1={JB} y2={JB} strokeWidth="5" />
-        <path d={zig(600, 1960, JT, JB, 34)} strokeWidth="2.5" />
-        {/* A-frame and ties. */}
-        <path d={`M${MX - 16} ${JT} L${MX} 58 L${MX + 16} ${JT}`} strokeWidth="5" />
-        <path d={`M${MX} 60 L1720 ${JT} M${MX} 60 L620 ${JT}`} strokeWidth="2" stroke="#3a3e46" />
-        {/* Hook: trolley, cables, slings. */}
-        <path d={`M1452 ${JB + 6} V262 M1468 ${JB + 6} V262`} strokeWidth="2" stroke="#5a5f68" />
-        <path d="M1460 280 L1380 292 M1460 280 L1540 292" strokeWidth="2" stroke="#5a5f68" />
+      <g fill="#090b09">
+        <path d="M600 1520 C 610 1300 590 1120 560 980 L 600 975 C 630 1080 650 1150 660 1240 C 700 1120 760 1060 830 1020 L 840 1040 C 760 1100 700 1200 690 1520 Z" />
+        {[
+          [560, 820, 190],
+          [720, 780, 170],
+          [420, 900, 150],
+          [840, 900, 130],
+          [640, 640, 150],
+          [470, 700, 120],
+          [900, 760, 100],
+        ].map(([cx, cy, r]) => (
+          <circle key={`${cx}${cy}`} cx={cx} cy={cy} r={r} />
+        ))}
       </g>
-      <rect x="1440" y={JB - 2} width="40" height="12" fill="#3a3e46" />
-      <rect x="1448" y="262" width="24" height="18" fill="#3a3e46" />
-      <rect x="1330" y="292" width="260" height="11" fill="#6b7079" />
-      {/* Slewing ring, cab and counterweights. */}
-      <rect x={MX - 30} y={JB} width="60" height="24" fill="#353940" />
-      <rect x={MX + 28} y={JB + 2} width="46" height="36" fill="#2b2e34" />
-      <rect x={MX + 34} y={JB + 8} width="34" height="16" fill="#ffcd85" opacity="0.55" />
-      <rect x="612" y={JB} width="96" height="62" fill="#26292f" />
-      {/* Aircraft warning lights: the only colour on the crane. */}
-      <circle cx={MX} cy="58" r="18" fill="#f5a524" opacity="0.2" />
-      <circle cx={MX} cy="58" r="6" fill="#f5a524" />
-      <circle cx="1960" cy={JT} r="5" fill="#f5a524" />
     </svg>
   );
 }
 
-/** Foreground scaffold, and a site lead pointing up at the lift. */
-export function Worker() {
+/** A figure seen from behind, walking up the path. */
+function Person({x, feet, h, hat = false}: {x: number; feet: number; h: number; hat?: boolean}) {
+  const r = h * 0.075;
+  const sh = feet - h * 0.8;
+  const hip = feet - h * 0.46;
+  const w = h * 0.25;
+  return (
+    <g>
+      <circle cx={x} cy={feet - h + r} r={r} />
+      {hat && <path d={`M${x - r * 1.1} ${feet - h + r * 0.9} Q${x} ${feet - h - r * 0.6} ${x + r * 1.1} ${feet - h + r * 0.9} Z`} />}
+      <path d={`M${x - w / 2} ${hip} L${x - w / 2 - 2} ${sh + 10} Q${x} ${sh - 8} ${x + w / 2 + 2} ${sh + 10} L${x + w / 2} ${hip} Z`} />
+      <rect x={x - w / 2 + 2} y={hip - 2} width={w * 0.36} height={feet - hip + 2} rx="3" />
+      <rect x={x + w / 2 - 2 - w * 0.36} y={hip - 2} width={w * 0.36} height={feet - hip + 2} rx="3" />
+    </g>
+  );
+}
+
+/** The family, home: two adults, two children holding hands, and the dog. */
+export function Family() {
+  const F = 1392;
   return (
     <svg {...svgProps}>
-      <g stroke="#363a42" strokeWidth="7">
-        {[1508, 1592, 1676, 1760].map((x) => (
-          <line key={x} x1={x} x2={x} y1="1040" y2={H} />
+      <g fill="#07080a">
+        <Person x={1268} feet={F} h={190} />
+        <Person x={1322} feet={F - 2} h={118} />
+        <Person x={1392} feet={F} h={180} />
+        <Person x={1446} feet={F - 2} h={92} hat />
+        {/* Hands held. */}
+        <g stroke="#07080a" strokeWidth="7" strokeLinecap="round">
+          <path d={`M${1268 + 26} ${F - 98} Q1300 ${F - 70} ${1322 - 16} ${F - 62}`} fill="none" />
+          <path d={`M${1392 + 24} ${F - 92} Q1430 ${F - 64} ${1446 - 12} ${F - 50}`} fill="none" />
+        </g>
+        {/* The dog, ahead of everyone. */}
+        <ellipse cx="1520" cy={F - 34} rx="34" ry="16" />
+        <circle cx="1556" cy={F - 50} r="13" />
+        <path d={`M1560 ${F - 62} L1568 ${F - 74} L1572 ${F - 58} Z`} />
+        <path d={`M1488 ${F - 40} Q1472 ${F - 62} 1478 ${F - 70}`} stroke="#07080a" strokeWidth="5" fill="none" />
+        {[1498, 1512, 1530, 1544].map((x) => (
+          <rect key={x} x={x} y={F - 26} width="6" height="26" rx="2" />
         ))}
-        {[1060, 1170, 1280].map((y) => (
-          <line key={y} x1="1490" x2="1780" y1={y} y2={y} />
-        ))}
-        <line x1="1508" y1="1280" x2="1592" y2="1170" strokeWidth="5" />
-        <line x1="1676" y1="1170" x2="1760" y2="1060" strokeWidth="5" />
       </g>
-      <rect x="1490" y="1064" width="290" height="14" fill="#2e2619" />
-      <g fill="#040507">
-        <path d="M1628 1064 L1631 1008 L1649 1008 L1652 1064 L1644 1064 L1640 1024 L1636 1064 Z" />
-        <path d="M1622 1012 L1625 972 Q1640 963 1655 972 L1658 1012 Z" />
-        <path d="M1651 976 L1683 936 L1690 942 L1659 986 Z" />
-        <path d="M1627 976 L1615 1004 L1622 1007 L1632 983 Z" />
-        <circle cx="1640" cy="956" r="9.5" />
-      </g>
-      <path d="M1628 953 Q1640 934 1652 953 Z" fill="#f5a524" />
-      <rect x="1624" y="951" width="32" height="4" rx="2" fill="#f5a524" />
     </svg>
   );
 }
 
-/** The site hoarding across the foreground, with a hazard band and lamps. */
-export function Ground() {
-  const HT = 1196;
+/** Front garden: lawn, a paved path to the door, low hedges and lamps. */
+export function Garden() {
+  const HY = 1262;
   return (
     <svg {...svgProps}>
       <defs>
-        <linearGradient id="kg-fade" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#0b0d11" />
-          <stop offset="1" stopColor="#07080b" />
+        <linearGradient id="kg-lawn" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#141a12" />
+          <stop offset="1" stopColor="#0d100b" />
         </linearGradient>
-        <pattern id="kg-haz" width="32" height="16" patternUnits="userSpaceOnUse" patternTransform="skewX(-45)">
-          <rect width="16" height="16" fill="#f5a524" />
-        </pattern>
       </defs>
-      <rect x="0" y={HT} width={W} height={H - HT} fill="url(#kg-fade)" />
-      <g stroke="#14171d" strokeWidth="3">
-        {Array.from({length: Math.ceil(W / 128)}, (_, i) => (
-          <line key={i} x1={i * 128} x2={i * 128} y1={HT + 16} y2={H} />
-        ))}
+      <rect x="0" y={HY} width={W} height={H - HY} fill="url(#kg-lawn)" />
+      <path d={`M${DOOR.x0 - 6} ${HY} L${DOOR.x1 + 6} ${HY} L1540 ${H} L1150 ${H} Z`} fill="#2b2620" />
+      <g stroke="#221e19" strokeWidth="3">
+        {Array.from({length: 9}, (_, i) => {
+          const y = HY + 12 + i * i * 3.6;
+          const t = (y - HY) / (H - HY);
+          return <line key={i} x1={DOOR.x0 - 6 - t * (DOOR.x0 - 6 - 1150)} x2={DOOR.x1 + 6 + t * (1540 - DOOR.x1 - 6)} y1={y} y2={y} />;
+        })}
       </g>
-      <rect x="0" y={HT} width={W} height="16" fill="#0b0d11" />
-      <rect x="0" y={HT} width={W} height="16" fill="url(#kg-haz)" opacity="0.85" />
-      {/* Site board. */}
-      <rect x="1150" y="1252" width="380" height="104" fill="#12151a" stroke="#2a2e36" strokeWidth="2" />
-      <text x="1340" y="1302" textAnchor="middle" fontFamily="Michroma, sans-serif" fontSize="30" letterSpacing="9" fill="#cfcac1">
-        KESTREL
-      </text>
-      <text x="1340" y="1334" textAnchor="middle" fontFamily="IBM Plex Mono, monospace" fontSize="12" letterSpacing="3" fill="#8d939c">
-        SITE ENTRANCE · HARD HATS ON
-      </text>
-      {/* Hoarding lamps. */}
-      {[300, 760, 1980, 2440].map((x) => (
-        <g key={x}>
-          <circle cx={x} cy={HT - 8} r="22" fill="#f5a524" opacity="0.14" />
-          <circle cx={x} cy={HT - 8} r="6" fill="#ffcd85" />
+      {/* Low hedges either side of the path. */}
+      <g fill="#0a0e09">
+        <rect x="-20" y={HY - 14} width={DOOR.x0 - 40} height="44" rx="20" />
+        <rect x={DOOR.x1 + 46} y={HY - 14} width={W - DOOR.x1 - 26} height="44" rx="20" />
+      </g>
+      {/* Path lamps — the only colour in the garden. */}
+      {[
+        [1236, 1330],
+        [1454, 1330],
+        [1196, 1450],
+        [1500, 1450],
+      ].map(([x, y]) => (
+        <g key={`${x}${y}`}>
+          <circle cx={x} cy={y} r="24" fill="#ffb460" opacity="0.18" />
+          <rect x={x - 3} y={y} width="6" height="30" fill="#0a0e09" />
+          <circle cx={x} cy={y} r="6" fill="#ffd796" />
         </g>
       ))}
     </svg>

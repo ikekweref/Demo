@@ -3,28 +3,31 @@ import {hero} from '../content';
 import {useReducedMotion} from '../hooks/useReducedMotion';
 import {clamp, easeOutCubic, lerp, pinProgress, range, smoothstep} from '../lib/math';
 import {onFrame} from '../lib/scroll';
-import {Crane, FLOOR, FLOORS, Frame, G, Ground, Neighbours, Skin, Sky, TOP, Worker} from '../scene/Layers';
+import {Family, Frame, G, Garden, Lights, MID, Neighbours, PLATE, ROOF_TOP, Skin, Sky, Tree} from '../scene/Layers';
 
 /**
- * The build. Seven layers drawn on one canvas, stacked and pinned; one
+ * Homecoming. Eight layers drawn on one canvas, stacked and pinned; one
  * scroll range moves each at its own rate:
  *
  *   0.00 – 0.18  a cloud of site dust drifts off the lens
- *   0.00 – 0.30  the tower crane rises into frame
- *   0.06 – 0.55  the steel frame climbs, one floor at a time — each floor
- *                holds, then pours (the core runs a floor ahead)
- *   0.10 – 0.50  GROUND UP resolves in front of the frame
- *   0.30 – 0.72  the glass skin closes up the frame; the lights come on
- *   0.36 – 0.62  the scaffold and the site lead rise into the foreground
- *   0.72 – 1.00  everything tilts away upward and the hoarding swallows the
- *                frame to ink, which is where the page continues
+ *   0.00 – 0.30  the old tree in the foreground rises into frame
+ *   0.06 – 0.42  the timber frame goes up a storey at a time — each stage
+ *                holds, then rises: ground floor, first floor, roof
+ *   0.08 – 0.50  "Homecoming" resolves above the roof
+ *   0.28 – 0.60  render, slates and windows close the house in
+ *   0.50 – 0.62  the lights come on, the kitchen first
+ *   0.56 – 0.72  the family walks up the garden path, the dog in front
+ *   0.72 – 0.84  a hold on the finished, lit house
+ *   0.84 – 1.00  everything tilts away upward and the garden hands over to
+ *                warm paper, which is where the page continues
  *
- * A thin site HUD rides on top: programme day, height above ground, plot.
+ * A small HUD rides on top: programme week, floor area, the plot.
  */
 
-const STAGE_VH = 440;
+const STAGE_VH = 480;
+const LEVELS = [G, MID, PLATE, ROOF_TOP - 30];
 
-type LayerName = 'sky' | 'building' | 'neighbours' | 'crane' | 'worker' | 'ground';
+type LayerName = 'sky' | 'building' | 'neighbours' | 'tree' | 'family' | 'garden';
 
 type Mote = {x: number; y: number; r: number; s: number; a: number};
 
@@ -32,14 +35,15 @@ export function Hero() {
   const rootRef = useRef<HTMLElement>(null);
   const layerRefs = useRef<Partial<Record<LayerName, HTMLDivElement>>>({});
   const frameClip = useRef<SVGRectElement>(null);
-  const coreClip = useRef<SVGRectElement>(null);
   const skinClip = useRef<SVGRectElement>(null);
+  const lightsRef = useRef<HTMLDivElement>(null);
   const veilRef = useRef<HTMLDivElement>(null);
   const dustRef = useRef<HTMLCanvasElement>(null);
   const titleRef = useRef<HTMLDivElement>(null);
+  const veilTextRef = useRef<HTMLDivElement>(null);
   const hudRef = useRef<HTMLDivElement>(null);
-  const dayRef = useRef<HTMLParagraphElement>(null);
-  const heightRef = useRef<HTMLSpanElement>(null);
+  const weekRef = useRef<HTMLParagraphElement>(null);
+  const areaRef = useRef<HTMLSpanElement>(null);
   const reduced = useReducedMotion();
   const reducedRef = useRef(reduced);
   reducedRef.current = reduced;
@@ -67,10 +71,10 @@ export function Hero() {
     let lastP = -1;
     let lastTime = 0;
 
-    const set = (name: LayerName, y: number, scale = 1, opacity = 1) => {
+    const set = (name: LayerName, y: number, scale = 1, opacity = 1, x = 0) => {
       const el = layerRefs.current[name];
       if (!el) return;
-      el.style.transform = `translate3d(0, ${y}vh, 0) scale(${scale})`;
+      el.style.transform = `translate3d(${x}vw, ${y}vh, 0) scale(${scale})`;
       el.style.opacity = String(opacity);
     };
 
@@ -109,49 +113,49 @@ export function Hero() {
       if (Math.abs(p - lastP) < 0.00005) return;
       lastP = p;
 
-      const exit = range(p, 0.72, 1);
+      const exit = range(p, 0.84, 1);
       const settle = easeOutCubic(range(p, 0, 0.5));
 
       // Veil clears upward.
       veilRef.current!.style.opacity = String(veil);
       veilRef.current!.style.transform = `translate3d(0, ${-range(p, 0, 0.18) * 24}vh, 0) scale(${1 + range(p, 0, 0.18) * 0.25})`;
       canvas.style.opacity = String(veil);
+      veilTextRef.current!.style.opacity = String(1 - range(p, 0, 0.06));
 
-      // The frame: each floor holds, then pours quickly to the next.
-      const f = range(p, 0.06, 0.55) * FLOORS;
-      const n = Math.floor(f);
-      const floors = Math.min(FLOORS, n + smoothstep(clamp((f - n) * 1.6)));
-      const top = G - floors * FLOOR;
-      frameClip.current!.setAttribute('y', String(top - 10));
-      coreClip.current!.setAttribute('y', String(Math.max(TOP - 74, top - FLOOR)));
-      const skin = easeOutCubic(range(p, 0.3, 0.72));
-      skinClip.current!.setAttribute('y', String(lerp(G, TOP - 80, skin)));
+      // The frame: each stage holds, then rises quickly to the next.
+      const f = range(p, 0.06, 0.42) * (LEVELS.length - 1);
+      const n = Math.min(LEVELS.length - 2, Math.floor(f));
+      const k = smoothstep(clamp((f - n) * 1.6));
+      frameClip.current!.setAttribute('y', String(lerp(LEVELS[n], LEVELS[n + 1], k) - 10));
+      const skin = easeOutCubic(range(p, 0.28, 0.6));
+      skinClip.current!.setAttribute('y', String(lerp(G, ROOF_TOP - 40, skin)));
+      lightsRef.current!.style.opacity = String(easeOutCubic(range(p, 0.5, 0.62)));
 
       // Far → near, each faster than the one behind it.
       set('sky', lerp(0, -6, p), lerp(1.14, 1, settle));
       set('building', lerp(8, 0, settle) - exit * 12, lerp(0.96, 1, settle));
       set('neighbours', lerp(9, 0, settle) - exit * 26);
-      const crane = easeOutCubic(range(p, 0, 0.3));
-      set('crane', lerp(26, 0, crane) - exit * 44, 1, clamp(crane * 3));
-      const up = easeOutCubic(range(p, 0.36, 0.62));
-      set('worker', lerp(28, 0, up) - exit * 58, 1, clamp(up * 2));
-      const ground = easeOutCubic(range(p, 0.2, 0.5));
-      set('ground', lerp(30, 0, ground) - exit * 78);
+      const tree = easeOutCubic(range(p, 0, 0.3));
+      set('tree', lerp(26, 0, tree) - exit * 44, 1, clamp(tree * 3));
+      const walk = easeOutCubic(range(p, 0.56, 0.72));
+      set('family', lerp(10, 0, walk) - exit * 58, lerp(1.12, 1, walk), clamp(walk * 2.5));
+      const garden = easeOutCubic(range(p, 0.2, 0.5));
+      set('garden', lerp(30, 0, garden) - exit * 78);
 
-      // Title: resolves (tracking closes in), then yields to the finished tower.
+      // Title: resolves (letters draw together), then yields to the finished house.
       const tIn = easeOutCubic(range(p, 0.08, 0.24));
-      const tOut = range(p, 0.42, 0.52);
+      const tOut = range(p, 0.4, 0.5);
       const title = titleRef.current!;
       title.style.opacity = String(tIn * (1 - tOut));
-      title.style.letterSpacing = `${lerp(0.6, 0.24, tIn)}em`;
+      title.style.letterSpacing = `${lerp(0.3, -0.02, tIn)}em`;
       title.style.transform = `translate3d(0, ${-p * 6}vh, 0)`;
       title.style.filter = tIn < 0.99 ? `blur(${(1 - tIn) * 10}px)` : '';
 
-      // Site readouts.
-      hudRef.current!.style.opacity = String(range(p, 0.02, 0.1) * (1 - range(p, 0.64, 0.74)));
-      const day = Math.round(range(p, 0, 0.72) * hero.days);
-      dayRef.current!.textContent = `Day ${String(day).padStart(3, '0')} / ${hero.days}`;
-      heightRef.current!.textContent = `${((floors / FLOORS) * hero.heightM).toFixed(1)} m`;
+      // Readouts.
+      hudRef.current!.style.opacity = String(range(p, 0.02, 0.1) * (1 - range(p, 0.58, 0.66)));
+      const week = Math.round(range(p, 0, 0.62) * hero.weeks);
+      weekRef.current!.textContent = `Week ${String(week).padStart(2, '0')} / ${hero.weeks}`;
+      areaRef.current!.textContent = `${Math.round(clamp(f / 2) * hero.areaM2)} m²`;
     });
   }, []);
 
@@ -164,36 +168,37 @@ export function Hero() {
       className="absolute inset-0 will-change-transform"
     >
       {children}
-      {/* The hoarding carries an ink apron below it, so when it climbs it
-          fills the screen and hands straight over to the page below. */}
-      {apron && <div className="absolute inset-x-0 top-full h-[110vh] bg-ink" />}
+      {/* The garden carries an apron below it that turns from lawn to paper,
+          so when it climbs it hands straight over to the page below. */}
+      {apron && <div className="absolute inset-x-0 top-full h-[110vh] bg-[linear-gradient(#0d100b,#2b2219_8vh,#7a6550_16vh,#cdbca4_24vh,var(--color-paper)_32vh)]" />}
     </div>
   );
 
   return (
-    <section id="top" ref={rootRef} aria-label="A tower going up, floor by floor" className="relative" style={{height: `${STAGE_VH}svh`}}>
-      <div className="sticky top-0 h-screen-s overflow-hidden bg-ink">
+    <section id="top" ref={rootRef} aria-label="A family home being built, from the frame to the lights coming on" className="relative" style={{height: `${STAGE_VH}svh`}}>
+      <div className="sticky top-0 h-screen-s overflow-hidden bg-night">
         {layer('sky', <Sky />)}
         {layer(
           'building',
           <>
-            <Frame clipRef={frameClip} coreRef={coreClip} />
+            <Frame clipRef={frameClip} />
             <Skin clipRef={skinClip} />
+            <div ref={lightsRef} className="absolute inset-0" style={{opacity: 0}}>
+              <Lights />
+            </div>
           </>,
         )}
         {layer('neighbours', <Neighbours />)}
 
-        {/* Title sits in front of the frame, behind the crane and the hoarding. */}
-        <div ref={titleRef} className="pointer-events-none absolute inset-x-0 top-[26%] text-center md:top-[30%]" style={{opacity: 0}}>
-          <h1 className="font-display text-hero text-white [text-shadow:0_4px_40px_rgb(0_0_0/0.65)]" style={{marginRight: '-0.24em'}}>
-            {hero.title}
-          </h1>
-          <p className="mt-4 font-mono text-label text-concrete/85 uppercase [text-shadow:0_2px_16px_rgb(0_0_0/0.8)]">{hero.kicker}</p>
+        {/* Title sits above the roof, in front of the house, behind the tree. */}
+        <div ref={titleRef} className="pointer-events-none absolute inset-x-0 top-[22%] text-center md:top-[16%]" style={{opacity: 0}}>
+          <h1 className="font-display text-hero font-[450] text-cream italic [text-shadow:0_4px_40px_rgb(0_0_0/0.55)]">{hero.title}</h1>
+          <p className="mt-4 text-lead text-cream/85 [text-shadow:0_2px_16px_rgb(0_0_0/0.8)]">{hero.kicker}</p>
         </div>
 
-        {layer('crane', <Crane />)}
-        {layer('worker', <Worker />)}
-        {layer('ground', <Ground />, true)}
+        {layer('tree', <Tree />)}
+        {layer('garden', <Garden />, true)}
+        {layer('family', <Family />)}
 
         {/* Site dust on the lens. */}
         <div
@@ -202,38 +207,36 @@ export function Hero() {
           className="pointer-events-none absolute inset-0"
           style={{
             background:
-              'radial-gradient(60% 50% at 30% 40%, rgba(214,190,150,0.5), transparent 70%), radial-gradient(50% 60% at 75% 60%, rgba(170,140,100,0.45), transparent 70%), radial-gradient(80% 80% at 50% 50%, rgba(36,30,22,0.88), rgba(7,8,11,0.96))',
+              'radial-gradient(60% 50% at 30% 40%, rgba(214,190,150,0.5), transparent 70%), radial-gradient(50% 60% at 75% 60%, rgba(170,140,100,0.45), transparent 70%), radial-gradient(80% 80% at 50% 50%, rgba(40,32,24,0.88), rgba(14,15,12,0.96))',
           }}
         >
-          <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 text-center">
-            <p className="font-mono text-label text-concrete/80 uppercase">{hero.kicker}</p>
-            <p className="mt-3 font-display text-[0.8125rem] tracking-[0.32em] text-white/90 uppercase sm:tracking-[0.5em]" style={{marginRight: '-0.4em'}}>
-              Scroll to clear the site
-            </p>
-            <span aria-hidden="true" className="mt-6 inline-block animate-bounce text-concrete/70 motion-reduce:animate-none">
+          <div ref={veilTextRef} className="absolute inset-x-0 top-1/2 -translate-y-1/2 px-6 text-center">
+            <p className="text-body text-cream/80">{hero.kicker}</p>
+            <p className="mt-2 font-display text-[clamp(1.75rem,4vw,2.75rem)] text-cream italic">{hero.veil}</p>
+            <span aria-hidden="true" className="mt-5 inline-block animate-bounce text-cream/70 motion-reduce:animate-none">
               ↓
             </span>
           </div>
         </div>
         <canvas ref={dustRef} aria-hidden="true" className="pointer-events-none absolute inset-0 size-full" />
 
-        {/* Site HUD. */}
-        <div ref={hudRef} aria-hidden="true" className="pointer-events-none absolute inset-4 font-mono text-[0.625rem] tracking-[0.14em] text-concrete/80 uppercase sm:inset-6 md:text-label" style={{opacity: 0}}>
-          <div className="brackets absolute inset-0 text-concrete/40" />
-          <div className="absolute top-28 left-3 space-y-1 md:top-20 md:left-4">
-            <p ref={dayRef} className="tabular-nums">
-              Day 000 / {hero.days}
+        {/* Readouts. */}
+        <div ref={hudRef} aria-hidden="true" className="pointer-events-none absolute inset-4 font-mono text-[0.625rem] tracking-[0.12em] text-cream/80 uppercase sm:inset-6 md:text-label" style={{opacity: 0}}>
+          <div className="brackets absolute inset-0 text-cream/30" />
+          <div className="absolute top-16 left-3 space-y-1 md:top-20 md:left-4">
+            <p ref={weekRef} className="tabular-nums">
+              Week 00 / {hero.weeks}
             </p>
-            <p className="text-concrete/50">Programme</p>
+            <p className="text-cream/50">Programme</p>
           </div>
-          <div className="absolute top-28 right-3 space-y-1 text-right md:top-20 md:right-4">
+          <div className="absolute top-16 right-3 space-y-1 text-right md:top-20 md:right-4">
             <p>
-              Height{' '}
-              <span ref={heightRef} className="text-amber tabular-nums">
-                0.0 m
+              Floor area{' '}
+              <span ref={areaRef} className="text-lamp tabular-nums">
+                0 m²
               </span>
             </p>
-            <p className="text-concrete/50">Above ground</p>
+            <p className="text-cream/50">Built so far</p>
           </div>
           <div className="absolute bottom-3 left-3 md:bottom-4 md:left-4">{hero.site}</div>
           <div className="absolute right-3 bottom-3 flex items-center gap-2 max-sm:hidden md:right-4 md:bottom-4">
